@@ -50,7 +50,15 @@ export function filterFeed(root: unknown, s: Settings): { had: number; kept: num
     const conn = o[FEED] as { edges?: Edge[] } | undefined;
     if (conn && Array.isArray(conn.edges)) {
       had += conn.edges.length;
-      conn.edges = conn.edges.filter((e) => !drop(e, s));
+      const left = conn.edges.filter((e) => !drop(e, s));
+      // Never an empty batch: Instagram reads one as "you follow nobody",
+      // shows its empty-feed screen and stops asking for more. If nothing
+      // would be left, one item stays (a suggestion rather than an ad), and
+      // the stylesheet hides it like any other.
+      if (!left.length && conn.edges.length) {
+        left.push(conn.edges.find((e) => e?.node?.explore_story != null) ?? conn.edges.find((e) => e?.node?.ad == null) ?? conn.edges[0]!);
+      }
+      conn.edges = left;
       kept += conn.edges.length;
     }
     for (const k in o) walk(o[k], depth + 1);

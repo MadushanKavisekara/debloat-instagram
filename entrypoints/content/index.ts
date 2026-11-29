@@ -276,6 +276,22 @@ export default defineContentScript({
       }
     }
 
+    // ── Keeping a short feed loading ─────────────────────────────────────────
+    // Instagram asks for more of the feed from its scroll handler, when you're
+    // near the end. With ads and suggestions taken out, a batch can leave only
+    // a post or two: a page that can't scroll then never asks for more, and a
+    // feed you've stopped scrolling waits for you to move. So on home, while
+    // the end (Instagram's spinner) is within a screen and a half, the page is
+    // told it scrolled, and Instagram fetches the next batch (which the
+    // read-ahead in the page script usually has ready).
+    setInterval(() => {
+      if (!s.enabled || location.pathname !== '/' || document.hidden) return;
+      const left = document.documentElement.scrollHeight - (scrollY + innerHeight);
+      if (left < innerHeight * 1.5 && document.querySelector('main [role="progressbar"]')) {
+        window.dispatchEvent(new Event('scroll'));
+      }
+    }, 1500);
+
     // ── Autoplay ─────────────────────────────────────────────────────────────
     // With autoplay off, a feed video may only start within a moment of you
     // pressing or typing something; Instagram's own play-on-scroll is undone.

@@ -1,5 +1,6 @@
 import { addKinds, postKinds } from '../lib/feed';
 import { FEED, filterFeed, mirrored } from '../lib/filter';
+import { installPrefetch } from '../lib/prefetch';
 
 // Runs in the page's own world, before Instagram's code. Instagram's home feed
 // renders only the posts near the screen and pads the rest, working out where
@@ -28,6 +29,10 @@ export default defineContentScript({
   runAt: 'document_start',
   world: 'MAIN',
   main() {
+    // Read the home feed ahead, so a feed with its ads and suggestions taken
+    // out still has posts ready (lib/prefetch.ts).
+    installPrefetch(() => location.pathname === '/' && mirrored().enabled);
+
     const parse = JSON.parse;
     JSON.parse = function (this: unknown, text: string, reviver?: (this: unknown, key: string, value: unknown) => unknown) {
       const out = parse.call(this, text, reviver);
