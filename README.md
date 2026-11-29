@@ -1,8 +1,5 @@
 <p>
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="brand/logo-dark.svg">
-    <img src="brand/logo-light.svg" alt="debloat: a quiet theme for Instagram" width="340">
-  </picture>
+  <img src="brand/logo.svg" alt="debloat: a quiet theme for Instagram" width="300">
 </p>
 
 debloat is a Chrome extension that restyles instagram.com in place: one column, a rail of words in place of icons, menus and settings as plain lists, and one warm palette in dark or light. It also leaves out what you scroll past to reach the people you follow, like reels, the explore grid and suggested posts. Each of those is a setting.
@@ -124,3 +121,5 @@ Instagram changes its markup often. If something shows through or looks off, ope
 ## License
 
 [MIT](LICENSE). Instagram is a trademark of Meta Platforms, Inc. This project is not affiliated with Meta.
+
+The Inter font in `scripts/fonts`, used only to draw the logo (`bun run brand`), is under the SIL Open Font License ([scripts/fonts/OFL.txt](scripts/fonts/OFL.txt)).

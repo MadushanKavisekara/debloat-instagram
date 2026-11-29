@@ -1,11 +1,13 @@
-// Draws the toolbar icons (public/icon/*.png) without any image library: an ink
-// rounded square with one short bar across it, a minus, for what debloat takes
-// away (the same mark as brand/mark.svg). Run with `bun run icons`.
+// Draws the toolbar icons (public/icon/*.png) without any image library: the
+// mark from brand/mark.svg (scripts/brand.ts), a near-black tile with a hairline
+// edge and one white bar across it, in the fine cut at 48px and up and the
+// heavy cut below. Run with `bun run icons`.
 import { deflateSync } from 'node:zlib';
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { BAR } from './mark';
 
-const INK = [21, 21, 20];
-const PAPER = [236, 235, 232];
+const TILE = [11, 11, 11];
+const GLYPH = [255, 255, 255];
 
 function crc32(buf: Uint8Array) {
   let c = ~0;
@@ -44,34 +46,34 @@ function png(size: number, rgba: Uint8Array) {
 function draw(size: number) {
   const SS = 4; // supersampling per axis
   const px = new Uint8Array(size * size * 4);
-  const r = size * 0.22; // corner radius
-  // The mark: one short bar across the square, a minus (see brand/mark.svg).
-  const barW = size * 0.4375;
-  const barH = Math.max(1.5, size * 0.086);
-  const bx0 = (size - barW) / 2;
-  const by0 = (size - barH) / 2;
-  const br = barH / 2;
+  const u = size / 64; // the mark is drawn on a 64-unit tile
+  const r = 7 * u; // corner radius
+  const bar = size >= 48 ? BAR.fine : BAR.heavy;
+  const inRounded = (fx: number, fy: number, inset: number) => {
+    const rr = Math.max(r - inset, 0);
+    const dx = Math.max(inset + rr - fx, 0, fx - (size - inset - rr));
+    const dy = Math.max(inset + rr - fy, 0, fy - (size - inset - rr));
+    return dx * dx + dy * dy <= rr * rr && fx >= inset && fy >= inset && fx <= size - inset && fy <= size - inset;
+  };
   for (let y = 0; y < size; y++)
     for (let x = 0; x < size; x++) {
       let inside = 0;
-      let onBar = 0;
+      let glyph = 0;
+      let edge = 0;
       for (let sy = 0; sy < SS; sy++)
         for (let sx = 0; sx < SS; sx++) {
           const fx = x + (sx + 0.5) / SS;
           const fy = y + (sy + 0.5) / SS;
-          const dx = Math.max(r - fx, 0, fx - (size - r));
-          const dy = Math.max(r - fy, 0, fy - (size - r));
-          if (dx * dx + dy * dy > r * r) continue;
+          if (!inRounded(fx, fy, 0)) continue;
           inside++;
-          // A rounded bar: a rectangle with half-circle ends.
-          const cx = Math.min(Math.max(fx, bx0 + br), bx0 + barW - br);
-          const cy = by0 + br;
-          if ((fx - cx) ** 2 + (fy - cy) ** 2 <= br * br) onBar++;
+          if (fx >= bar.x * u && fx <= (bar.x + bar.w) * u && fy >= bar.y * u && fy <= (bar.y + bar.h) * u) glyph++;
+          else if (!inRounded(fx, fy, Math.max(u, 1))) edge++; // the hairline: one unit in from the edge
         }
       const a = inside / (SS * SS);
-      const t = inside ? onBar / inside : 0;
+      const g = inside ? glyph / inside : 0;
+      const e = inside ? (edge / inside) * 0.14 : 0;
       const i = (y * size + x) * 4;
-      for (let c = 0; c < 3; c++) px[i + c] = Math.round(INK[c] * (1 - t) + PAPER[c] * t);
+      for (let c = 0; c < 3; c++) px[i + c] = Math.round(TILE[c]! * (1 - g - e) + GLYPH[c]! * (g + e));
       px[i + 3] = Math.round(a * 255);
     }
   return png(size, px);
