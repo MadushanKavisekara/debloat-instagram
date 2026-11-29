@@ -1,0 +1,167 @@
+/* The same palette as the page: one warm gray family per ground. */
+:root {
+  --bg: #ffffff;
+  --well: #f2f2ef;
+  --chip: #ffffff;
+  --ink: #151514;
+  --ink-2: #62615c;
+  --ink-3: #8a8983;
+  --line: #e9e8e4;
+  --line-2: #d9d8d3;
+  --shadow: 0 1px 2px rgba(21, 21, 20, 0.08), 0 0 0 0.5px rgba(21, 21, 20, 0.08);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0d0d0d;
+    --well: #1a1a1a;
+    --chip: #2c2c2a;
+    --ink: #ecebe8;
+    --ink-2: #9a9a96;
+    --ink-3: #74746f;
+    --line: #222222;
+    --line-2: #333333;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 0 0 0.5px rgba(255, 255, 255, 0.06);
+    color-scheme: dark;
+  }
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  width: 340px;
+  background: var(--bg);
+  color: var(--ink);
+  font: 13px/18px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+}
+button:focus-visible {
+  outline: 2px solid var(--ink-3);
+  outline-offset: 2px;
+}
+
+/* ── Header ── */
+header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px 13px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+}
+.brand { display: flex; align-items: baseline; gap: 8px; }
+.name { font-size: 15px; font-weight: 600; letter-spacing: -0.015em; }
+.sub { color: var(--ink-3); font-size: 12px; }
+
+.switch {
+  position: relative;
+  width: 34px;
+  height: 20px;
+  border-radius: 999px;
+  background: var(--line-2);
+  flex-shrink: 0;
+}
+.switch[aria-checked='true'] { background: var(--ink); }
+.switch .knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--bg);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+}
+.switch[aria-checked='true'] .knob { transform: translateX(14px); }
+.ready .switch,
+.ready .switch .knob { transition: background-color 0.18s ease, transform 0.18s cubic-bezier(0.3, 0.7, 0.4, 1); }
+
+/* ── Settings ── */
+main { padding: 4px 0 6px; transition: opacity 0.18s ease; }
+body.off main { opacity: 0.4; }
+
+section { padding: 10px 16px 2px; }
+section + section { border-top: 1px solid var(--line); }
+h2 {
+  margin: 2px 0 2px;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 9px 0;
+}
+.text { display: flex; flex-direction: column; min-width: 0; }
+.label { color: var(--ink); }
+.hint { color: var(--ink-3); font-size: 11.5px; line-height: 15px; margin-top: 2px; }
+
+/* A segmented control: a well, with the chosen option raised out of it. */
+.seg {
+  display: inline-flex;
+  flex-shrink: 0;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--well);
+}
+.seg button {
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 6px;
+  font-size: 12px;
+  line-height: 22px;
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+.seg button:hover { color: var(--ink-2); }
+.seg button[aria-checked='true'] {
+  background: var(--chip);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+}
+.ready .seg button { transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease; }
+
+/* ── Footer ── */
+footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 11px 16px 12px;
+  border-top: 1px solid var(--line);
+  color: var(--ink-3);
+  font-size: 11.5px;
+}
+.keys { display: inline-flex; align-items: center; gap: 3px; }
+.keys span { margin-left: 5px; }
+kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--well);
+  color: var(--ink-2);
+  font: 500 11px/1 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+#reset { color: var(--ink-2); }
+#reset:hover { color: var(--ink); }
+#reset[hidden] { display: none; }

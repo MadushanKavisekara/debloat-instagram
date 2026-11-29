@@ -1,0 +1,26 @@
+{
+  "name": "debloat-instagram",
+  "description": "A quiet, debloated instagram.com in Chrome: no reels, no explore, no ads, no suggested posts, and words instead of icons.",
+  "private": true,
+  "version": "0.1.0",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/MadushanKavisekara/debloat-instagram.git"
+  },
+  "homepage": "https://github.com/MadushanKavisekara/debloat-instagram",
+  "type": "module",
+  "scripts": {
+    "dev": "wxt",
+    "build": "wxt build",
+    "zip": "wxt zip",
+    "icons": "bun scripts/icons.ts",
+    "check": "tsc --noEmit",
+    "postinstall": "wxt prepare"
+  },
+  "devDependencies": {
+    "@types/node": "22",
+    "typescript": "5.9.3",
+    "wxt": "0.21.4"
+  }
+}

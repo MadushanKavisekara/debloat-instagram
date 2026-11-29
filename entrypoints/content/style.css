@@ -1,0 +1,605 @@
+/* debloat's one sheet.
+ *
+ * Everything is gated on html[data-dbl] (set while debloat is on) and on
+ * html[data-dbl-<setting>]=<value>, so a change in the popup lands at once and
+ * turning debloat off brings back Instagram as it was, without a reload.
+ *
+ * Hooks: data-dbl-* only. The content script puts them on Instagram's elements
+ * from link paths, ARIA labels and roles; Instagram's own class names are
+ * generated and never named here. */
+
+/* ── 1. Palette ─────────────────────────────────────────────────────────────
+ * One warm gray family per ground. Each color is given twice: as a color, and
+ * as an "r, g, b" triplet for releases where Instagram's tokens are triplets. */
+
+html[data-dbl-theme='paper'] {
+  --dbl-bg: #ffffff;
+  --dbl-bg-rgb: 255, 255, 255;
+  --dbl-surface: #ffffff;
+  --dbl-surface-rgb: 255, 255, 255;
+  --dbl-surface-2: #f2f2ef;
+  --dbl-surface-2-rgb: 242, 242, 239;
+  --dbl-ink: #151514;
+  --dbl-ink-rgb: 21, 21, 20;
+  --dbl-ink-2: #62615c;
+  --dbl-ink-2-rgb: 98, 97, 92;
+  --dbl-ink-3: #8a8983;
+  --dbl-ink-3-rgb: 138, 137, 131;
+  --dbl-line: #e9e8e4;
+  --dbl-line-rgb: 233, 232, 228;
+  --dbl-line-2: #d9d8d3;
+  --dbl-line-2-rgb: 217, 216, 211;
+  /* Buttons carry white text in both grounds, so they stay dark in both. */
+  --dbl-button: #151514;
+  --dbl-button-rgb: 21, 21, 20;
+  --dbl-button-hover: #3a3a37;
+  --dbl-button-hover-rgb: 58, 58, 55;
+  --dbl-accent: #e0452a;
+  --dbl-accent-rgb: 224, 69, 42;
+  --dbl-hover: rgba(21, 21, 20, 0.045);
+  /* Four-number values, for Instagram's tokens used as rgba(var(--…)). */
+  --dbl-hover-rgba: 21, 21, 20, 0.045;
+  --dbl-blur-rgba: 255, 255, 255, 0.94;
+  --dbl-scrim: rgba(21, 21, 20, 0.45);
+  --dbl-danger: #c8371d;
+  --dbl-danger-rgb: 200, 55, 29;
+  color-scheme: light;
+}
+
+html[data-dbl-theme='ink'] {
+  --dbl-bg: #0d0d0d;
+  --dbl-bg-rgb: 13, 13, 13;
+  --dbl-surface: #151515;
+  --dbl-surface-rgb: 21, 21, 21;
+  --dbl-surface-2: #1c1c1c;
+  --dbl-surface-2-rgb: 28, 28, 28;
+  --dbl-ink: #ecebe8;
+  --dbl-ink-rgb: 236, 235, 232;
+  --dbl-ink-2: #9a9a96;
+  --dbl-ink-2-rgb: 154, 154, 150;
+  --dbl-ink-3: #74746f;
+  --dbl-ink-3-rgb: 116, 116, 111;
+  --dbl-line: #222222;
+  --dbl-line-rgb: 34, 34, 34;
+  --dbl-line-2: #333333;
+  --dbl-line-2-rgb: 51, 51, 51;
+  --dbl-button: #3a3a37;
+  --dbl-button-rgb: 58, 58, 55;
+  --dbl-button-hover: #4a4a46;
+  --dbl-button-hover-rgb: 74, 74, 70;
+  --dbl-accent: #ff6b3d;
+  --dbl-accent-rgb: 255, 107, 61;
+  --dbl-hover: rgba(255, 255, 255, 0.04);
+  --dbl-hover-rgba: 255, 255, 255, 0.05;
+  --dbl-blur-rgba: 24, 24, 23, 0.94;
+  --dbl-scrim: rgba(0, 0, 0, 0.6);
+  --dbl-danger: #ff6b3d;
+  --dbl-danger-rgb: 255, 107, 61;
+  color-scheme: dark;
+}
+
+/* ── 2. Instagram's tokens, re-pointed ─────────────────────────────────────
+ * Instagram sets its tokens on :root, again on its light/dark mode classes,
+ * and inline on some containers (the post view), so all three are covered,
+ * with !important to win over each. Tokens and plain colors that Instagram
+ * writes on its generated classes are re-pointed by the content script
+ * (recolor), which reads them from its stylesheets. Meta's
+ * shared web tokens (--web-wash, --primary-text …) are plain colors in every
+ * release seen so far. Nothing applies until the content script has read
+ * which form the page uses (data-dbl-tokens). */
+
+html[data-dbl][data-dbl-tokens]:is([data-dbl-theme='paper'], [data-dbl-theme='ink']),
+html[data-dbl][data-dbl-tokens]:is([data-dbl-theme='paper'], [data-dbl-theme='ink']) :is(.__ig-light-mode, .__ig-dark-mode, .__fb-light-mode, .__fb-dark-mode),
+html[data-dbl][data-dbl-route='activity'][data-dbl-tokens]:is([data-dbl-theme='paper'], [data-dbl-theme='ink']) :is([style*='--ig-'], [style*='--primary-text']) {
+  --web-wash: var(--dbl-bg) !important;
+  --surface-background: var(--dbl-surface) !important;
+  --card-background: var(--dbl-surface) !important;
+  --comment-background: var(--dbl-surface-2) !important;
+  --primary-text: var(--dbl-ink) !important;
+  --secondary-text: var(--dbl-ink-2) !important;
+  --placeholder-text: var(--dbl-ink-3) !important;
+  --primary-icon: var(--dbl-ink) !important;
+  --secondary-icon: var(--dbl-ink-2) !important;
+  --divider: var(--dbl-line) !important;
+  --media-inner-border: var(--dbl-line) !important;
+  --hover-overlay: var(--dbl-hover) !important;
+  /* Instagram's blue is ink here: links, text buttons, dots, checks. Filled
+   * buttons are a dark gray in both grounds, because their text is always
+   * white (some of it hard-coded as --web-always-white). */
+  --accent: var(--dbl-ink) !important;
+  --blue-link: var(--dbl-ink) !important;
+  --secondary-button-text: var(--dbl-ink) !important;
+  --primary-deemphasized-button-text: var(--dbl-ink) !important;
+  --primary-deemphasized-button-background: var(--dbl-surface-2) !important;
+  --primary-deemphasized-button-pressed: var(--dbl-line) !important;
+  --primary-deemphasized-button-pressed-overlay: var(--dbl-hover) !important;
+  --disabled-button-background: var(--dbl-line-2) !important;
+  --secondary-button-background: var(--dbl-surface-2) !important;
+  --primary-button-background: var(--dbl-button) !important;
+  --primary-button-pressed: var(--dbl-button-hover) !important;
+  --blue-5: var(--dbl-ink-rgb) !important;
+  /* Scrims, media edges, placeholders, section headers, switches. */
+  --always-dark-overlay: var(--dbl-scrim) !important;
+  --overlay-alpha-80: var(--dbl-scrim) !important;
+  --media-outer-border: var(--dbl-line) !important;
+  --media-hover: var(--dbl-hover) !important;
+  --media-pressed: var(--dbl-hover) !important;
+  --non-media-pressed: var(--dbl-hover) !important;
+  --placeholder-icon: var(--dbl-ink-3) !important;
+  --placeholder-image: var(--dbl-surface-2) !important;
+  --border-focused: var(--dbl-ink-3) !important;
+  --section-header-text: var(--dbl-ink-3) !important;
+  --list-cell-chevron: var(--dbl-ink-3) !important;
+  --switch-unchecked-background-color: var(--dbl-line-2) !important;
+  --toggle-button-active-background: var(--dbl-surface-2) !important;
+  --new-notification-background: var(--dbl-surface-2) !important;
+  --blue-secondary: var(--dbl-surface-2) !important;
+}
+
+html[data-dbl][data-dbl-tokens='hex']:is([data-dbl-theme='paper'], [data-dbl-theme='ink']),
+html[data-dbl][data-dbl-tokens='hex']:is([data-dbl-theme='paper'], [data-dbl-theme='ink']) :is(.__ig-light-mode, .__ig-dark-mode, .__fb-light-mode, .__fb-dark-mode),
+html[data-dbl][data-dbl-tokens='hex']:is([data-dbl-theme='paper'], [data-dbl-theme='ink']) :is([style*='--ig-'], [style*='--primary-text']) {
+  --ig-primary-background: var(--dbl-bg) !important;
+  --ig-secondary-background: var(--dbl-surface-2) !important;
+  --ig-elevated-background: var(--dbl-surface) !important;
+  --ig-highlight-background: var(--dbl-surface-2) !important;
+  --ig-elevated-highlight-background: var(--dbl-surface-2) !important;
+  --ig-banner-background: var(--dbl-surface-2) !important;
+  --ig-primary-text: var(--dbl-ink) !important;
+  --ig-secondary-text: var(--dbl-ink-2) !important;
+  --ig-tertiary-text: var(--dbl-ink-3) !important;
+  --ig-primary-icon: var(--dbl-ink) !important;
+  --ig-secondary-icon: var(--dbl-ink-2) !important;
+  --ig-tertiary-icon: var(--dbl-ink-3) !important;
+  --ig-link: var(--dbl-ink) !important;
+  --ig-separator: var(--dbl-line) !important;
+  --ig-elevated-separator: var(--dbl-line-2) !important;
+  --ig-stroke: var(--dbl-line-2) !important;
+  --ig-primary-button: var(--dbl-ink) !important;
+  --ig-primary-button-hover: var(--dbl-ink-2) !important;
+  --ig-primary-button-background: var(--dbl-button) !important;
+  --ig-colors-button-primary-background: var(--dbl-button) !important;
+  --ig-colors-button-primary-background--hover: var(--dbl-button-hover) !important;
+  --ig-colors-button-primary-background--pressed: var(--dbl-button-hover) !important;
+  --ig-colors-button-primary-background--disabled: var(--dbl-line-2) !important;
+  /* Secondary buttons ("Message", "Edit profile"): the warm well, not Instagram's cool gray. */
+  --ig-colors-button-secondary-background: var(--dbl-surface-2) !important;
+  --ig-colors-button-secondary-background--hover: var(--dbl-line-2) !important;
+  --ig-colors-button-secondary-background--pressed: var(--dbl-line-2) !important;
+  --ig-colors-button-secondary-background--disabled: var(--dbl-surface-2) !important;
+  --ig-colors-button-secondary-elevated-background: var(--dbl-line) !important;
+  --ig-colors-button-secondary-text: var(--dbl-ink) !important;
+  --ig-colors-button-secondary-text--disabled: var(--dbl-ink-3) !important;
+  --ig-colors-button-secondary-link-text: var(--dbl-ink) !important;
+  --ig-colors-button-secondary-link-text--hover: var(--dbl-ink) !important;
+  --ig-colors-button-secondary-link-text--pressed: var(--dbl-ink-2) !important;
+  --ig-colors-button-secondary-link-text--disabled: var(--dbl-ink-3) !important;
+  --ig-colors-button-borderless-text: var(--dbl-ink) !important;
+  --ig-colors-button-borderless-text--hover: var(--dbl-ink-2) !important;
+  --ig-colors-button-borderless-text--pressed: var(--dbl-ink-2) !important;
+  --ig-colors-button-borderless-text--disabled: var(--dbl-ink-3) !important;
+  /* Menus, dropdowns and the blur behind popovers. */
+  --ig-menu-background-color: var(--dbl-surface) !important;
+  --ig-menu-text-color: var(--dbl-ink) !important;
+  --ig-dropdown-background: var(--dbl-surface-2) !important;
+  --ig-background-blur: var(--dbl-blur-rgba) !important;
+  --ig-hover-overlay: var(--dbl-hover-rgba) !important;
+  /* Inputs. */
+  --ig-input-border-primary: var(--dbl-ink-3) !important;
+  --ig-input-border-secondary: var(--dbl-line-2) !important;
+  --ig-input-disabled-background-color: var(--dbl-surface-2) !important;
+  --ig-input-text-and-icon-primary: var(--dbl-ink) !important;
+  --ig-input-text-and-icon-secondary: var(--dbl-ink-3) !important;
+  /* Tabs. */
+  --ig-tab-underline-active: var(--dbl-ink) !important;
+  --ig-tablist-border: var(--dbl-line) !important;
+  /* Switches: ink when on, a hairline gray when off. */
+  --ig-toggle-background-on-prism: var(--dbl-ink) !important;
+  --ig-toggle-background-off-prism: var(--dbl-line-2) !important;
+  --ig-toggle-background-disabled-on-prism: var(--dbl-ink-3) !important;
+  --ig-toggle-background-disabled-off-prism: var(--dbl-line) !important;
+  --ig-toggle-outline-prism: var(--dbl-line-2) !important;
+  --ig-toggle-outline-disabled-prism: var(--dbl-line) !important;
+  --ig-stroke-prism: var(--dbl-bg) !important;
+  --ig-stroke-disabled-on-prism: var(--dbl-line) !important;
+  --ig-stroke-disabled-off-prism: var(--dbl-line) !important;
+  /* Buttons Instagram draws white in both modes. */
+  --ig-tertiary-button-background: var(--dbl-surface) !important;
+  --ig-tertiary-button-border: var(--dbl-line-2) !important;
+  --ig-tertiary-button-hover: var(--dbl-surface-2) !important;
+  --ig-tertiary-button-text: var(--dbl-ink) !important;
+  /* Messages from others; and destructive actions in the palette's red. */
+  --ig-incoming-message-bubble: var(--dbl-surface-2) !important;
+  --ig-error-or-destructive: var(--dbl-danger) !important;
+  --ig-colors-link-text: var(--dbl-ink) !important;
+  --ig-facebook-blue: var(--dbl-ink) !important;
+  --ig-colors-button-primary-link-text: var(--dbl-ink) !important;
+  --ig-colors-button-primary-link-text--hover: var(--dbl-ink-2) !important;
+  --ig-colors-button-primary-link-text--pressed: var(--dbl-ink-2) !important;
+  --ig-colors-button-primary-link-text--disabled: var(--dbl-ink-3) !important;
+  --ig-text-on-color: var(--dbl-bg) !important;
+  --ig-temporary-highlight: var(--dbl-ink) !important;
+  /* Your own messages: a quiet gray bubble (its text stays white). */
+  --ig-outgoing-message-bubble: var(--dbl-button) !important;
+  --ig-secondary-button-background: var(--dbl-surface-2) !important;
+  --ig-secondary-button-hover: var(--dbl-line-2) !important;
+  --ig-secondary-button: var(--dbl-ink) !important;
+  --ig-focus-stroke: var(--dbl-ink-3) !important;
+  --ig-badge: var(--dbl-accent) !important;
+}
+
+html[data-dbl][data-dbl-tokens='rgb']:is([data-dbl-theme='paper'], [data-dbl-theme='ink']),
+html[data-dbl][data-dbl-tokens='rgb']:is([data-dbl-theme='paper'], [data-dbl-theme='ink']) :is(.__ig-light-mode, .__ig-dark-mode, .__fb-light-mode, .__fb-dark-mode),
+html[data-dbl][data-dbl-tokens='rgb']:is([data-dbl-theme='paper'], [data-dbl-theme='ink']) :is([style*='--ig-'], [style*='--primary-text']) {
+  --ig-primary-background: var(--dbl-bg-rgb) !important;
+  --ig-secondary-background: var(--dbl-surface-2-rgb) !important;
+  --ig-elevated-background: var(--dbl-surface-rgb) !important;
+  --ig-highlight-background: var(--dbl-surface-2-rgb) !important;
+  --ig-elevated-highlight-background: var(--dbl-surface-2-rgb) !important;
+  --ig-banner-background: var(--dbl-surface-2-rgb) !important;
+  --ig-primary-text: var(--dbl-ink-rgb) !important;
+  --ig-secondary-text: var(--dbl-ink-2-rgb) !important;
+  --ig-tertiary-text: var(--dbl-ink-3-rgb) !important;
+  --ig-primary-icon: var(--dbl-ink-rgb) !important;
+  --ig-secondary-icon: var(--dbl-ink-2-rgb) !important;
+  --ig-tertiary-icon: var(--dbl-ink-3-rgb) !important;
+  --ig-link: var(--dbl-ink-rgb) !important;
+  --ig-separator: var(--dbl-line-rgb) !important;
+  --ig-elevated-separator: var(--dbl-line-2-rgb) !important;
+  --ig-stroke: var(--dbl-line-2-rgb) !important;
+  --ig-primary-button: var(--dbl-ink-rgb) !important;
+  --ig-primary-button-hover: var(--dbl-ink-2-rgb) !important;
+  --ig-primary-button-background: var(--dbl-button-rgb) !important;
+  --ig-colors-button-primary-background: var(--dbl-button-rgb) !important;
+  --ig-colors-button-primary-background--hover: var(--dbl-button-hover-rgb) !important;
+  --ig-colors-button-primary-background--pressed: var(--dbl-button-hover-rgb) !important;
+  --ig-colors-button-primary-background--disabled: var(--dbl-line-2-rgb) !important;
+  /* Secondary buttons ("Message", "Edit profile"): the warm well, not Instagram's cool gray. */
+  --ig-colors-button-secondary-background: var(--dbl-surface-2-rgb) !important;
+  --ig-colors-button-secondary-background--hover: var(--dbl-line-2-rgb) !important;
+  --ig-colors-button-secondary-background--pressed: var(--dbl-line-2-rgb) !important;
+  --ig-colors-button-secondary-background--disabled: var(--dbl-surface-2-rgb) !important;
+  --ig-colors-button-secondary-elevated-background: var(--dbl-line-rgb) !important;
+  --ig-colors-button-secondary-text: var(--dbl-ink-rgb) !important;
+  --ig-colors-button-secondary-text--disabled: var(--dbl-ink-3-rgb) !important;
+  --ig-colors-button-secondary-link-text: var(--dbl-ink-rgb) !important;
+  --ig-colors-button-secondary-link-text--hover: var(--dbl-ink-rgb) !important;
+  --ig-colors-button-secondary-link-text--pressed: var(--dbl-ink-2-rgb) !important;
+  --ig-colors-button-secondary-link-text--disabled: var(--dbl-ink-3-rgb) !important;
+  --ig-colors-button-borderless-text: var(--dbl-ink-rgb) !important;
+  --ig-colors-button-borderless-text--hover: var(--dbl-ink-2-rgb) !important;
+  --ig-colors-button-borderless-text--pressed: var(--dbl-ink-2-rgb) !important;
+  --ig-colors-button-borderless-text--disabled: var(--dbl-ink-3-rgb) !important;
+  /* Menus, dropdowns and the blur behind popovers. */
+  --ig-menu-background-color: var(--dbl-surface-rgb) !important;
+  --ig-menu-text-color: var(--dbl-ink-rgb) !important;
+  --ig-dropdown-background: var(--dbl-surface-2-rgb) !important;
+  --ig-background-blur: var(--dbl-blur-rgba) !important;
+  --ig-hover-overlay: var(--dbl-hover-rgba) !important;
+  /* Inputs. */
+  --ig-input-border-primary: var(--dbl-ink-3-rgb) !important;
+  --ig-input-border-secondary: var(--dbl-line-2-rgb) !important;
+  --ig-input-disabled-background-color: var(--dbl-surface-2-rgb) !important;
+  --ig-input-text-and-icon-primary: var(--dbl-ink-rgb) !important;
+  --ig-input-text-and-icon-secondary: var(--dbl-ink-3-rgb) !important;
+  /* Tabs. */
+  --ig-tab-underline-active: var(--dbl-ink-rgb) !important;
+  --ig-tablist-border: var(--dbl-line-rgb) !important;
+  /* Switches: ink when on, a hairline gray when off. */
+  --ig-toggle-background-on-prism: var(--dbl-ink-rgb) !important;
+  --ig-toggle-background-off-prism: var(--dbl-line-2-rgb) !important;
+  --ig-toggle-background-disabled-on-prism: var(--dbl-ink-3-rgb) !important;
+  --ig-toggle-background-disabled-off-prism: var(--dbl-line-rgb) !important;
+  --ig-toggle-outline-prism: var(--dbl-line-2-rgb) !important;
+  --ig-toggle-outline-disabled-prism: var(--dbl-line-rgb) !important;
+  --ig-stroke-prism: var(--dbl-bg-rgb) !important;
+  --ig-stroke-disabled-on-prism: var(--dbl-line-rgb) !important;
+  --ig-stroke-disabled-off-prism: var(--dbl-line-rgb) !important;
+  /* Buttons Instagram draws white in both modes. */
+  --ig-tertiary-button-background: var(--dbl-surface-rgb) !important;
+  --ig-tertiary-button-border: var(--dbl-line-2-rgb) !important;
+  --ig-tertiary-button-hover: var(--dbl-surface-2-rgb) !important;
+  --ig-tertiary-button-text: var(--dbl-ink-rgb) !important;
+  /* Messages from others; and destructive actions in the palette's red. */
+  --ig-incoming-message-bubble: var(--dbl-surface-2-rgb) !important;
+  --ig-error-or-destructive: var(--dbl-danger-rgb) !important;
+  --ig-colors-link-text: var(--dbl-ink-rgb) !important;
+  --ig-facebook-blue: var(--dbl-ink-rgb) !important;
+  --ig-colors-button-primary-link-text: var(--dbl-ink-rgb) !important;
+  --ig-colors-button-primary-link-text--hover: var(--dbl-ink-2-rgb) !important;
+  --ig-colors-button-primary-link-text--pressed: var(--dbl-ink-2-rgb) !important;
+  --ig-colors-button-primary-link-text--disabled: var(--dbl-ink-3-rgb) !important;
+  --ig-text-on-color: var(--dbl-bg-rgb) !important;
+  --ig-temporary-highlight: var(--dbl-ink-rgb) !important;
+  /* Your own messages: a quiet gray bubble (its text stays white). */
+  --ig-outgoing-message-bubble: var(--dbl-button-rgb) !important;
+  --ig-secondary-button-background: var(--dbl-surface-2-rgb) !important;
+  --ig-secondary-button-hover: var(--dbl-line-2-rgb) !important;
+  --ig-secondary-button: var(--dbl-ink-rgb) !important;
+  --ig-focus-stroke: var(--dbl-ink-3-rgb) !important;
+  --ig-badge: var(--dbl-accent-rgb) !important;
+}
+
+html[data-dbl][data-dbl-tokens]:is([data-dbl-theme='paper'], [data-dbl-theme='ink']) body {
+  background: var(--dbl-bg) !important;
+}
+
+/* Scrollbars in the hairline gray. scrollbar-color is inherited, so one rule
+ * on <html> reaches every scrolling panel without a rule on every element. */
+html[data-dbl][data-dbl-tokens]:is([data-dbl-theme='paper'], [data-dbl-theme='ink']) {
+  scrollbar-color: var(--dbl-line-2) transparent;
+}
+
+/* The end of the home feed: while Instagram's 48px loading spinner is gone,
+ * the list keeps 48px of padding in its place, so the page's height doesn't
+ * change as it comes and goes. (Nothing here changes how the list is
+ * positioned: Instagram's feed places and recycles posts by measuring it.)
+ * The footer of Meta links under the feed, which came and went with each
+ * load, is gone. */
+html[data-dbl][data-dbl-route='home'] [data-dbl-feedlist]:not(:has(> [data-dbl-kind~='spinner'])) {
+  padding-bottom: 48px !important;
+}
+html[data-dbl][data-dbl-route='home'] section > footer {
+  display: none !important;
+}
+
+/* ── 3. What is hidden ────────────────────────────────────────────────────── */
+
+html[data-dbl][data-dbl-ads='hide'] [data-dbl-kind~='ad'],
+html[data-dbl][data-dbl-suggested='hide'] [data-dbl-kind~='suggested'],
+html[data-dbl][data-dbl-stories='hide'] [data-dbl-kind~='stories'],
+html[data-dbl][data-dbl-caught-up='stop'] [data-dbl-kind~='after'],
+html[data-dbl][data-dbl-caught-up='stop'] [data-dbl-kind~='caughtup'] ~ *,
+html[data-dbl][data-dbl-feed-reels='hide'] [data-dbl-kind~='feedreel'],
+html[data-dbl][data-dbl-likes='hide'] [data-dbl-kind~='likes'],
+html[data-dbl][data-dbl-sidebar='hide'] [data-dbl-kind~='sidebar'],
+html[data-dbl][data-dbl-sidebar='hide'] [data-dbl-kind~='dock'],
+html[data-dbl][data-dbl-reels='hide'] [data-dbl-kind~='reels'],
+html[data-dbl][data-dbl-explore='hide'] [data-dbl-kind~='explore'],
+html[data-dbl][data-dbl-meta='hide'] [data-dbl-kind~='meta'],
+html[data-dbl][data-dbl-notes='hide'] [data-dbl-kind~='notes'] {
+  display: none !important;
+}
+
+/* With the feed stopped, "caught up" is the end of the page: a quiet last line. */
+html[data-dbl][data-dbl-caught-up='stop'] [data-dbl-kind~='caughtup'] {
+  padding-bottom: 96px !important;
+}
+
+/* ── 4. Words for icons ─────────────────────────────────────────────────────
+ * The button keeps its place, its padding and Instagram's own click handler;
+ * only what is drawn inside it changes. Words and counts share one size and
+ * one gray, so a row reads as a line of text: like 44  comment 6  share 4. */
+
+html[data-dbl][data-dbl-actions='words'] [data-dbl-act] > *,
+html[data-dbl][data-dbl-nav='words']:not([data-dbl-cramped]) [data-dbl-nav-item] > * {
+  display: none !important;
+}
+
+html[data-dbl][data-dbl-actions='words'] [data-dbl-act]::after {
+  content: attr(data-dbl-word);
+  display: inline-block;
+  font: 400 13px/20px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  letter-spacing: 0;
+  color: var(--dbl-ink-2, currentColor);
+  padding: 2px 5px 2px 0;
+  white-space: nowrap;
+  transition: color 0.12s ease;
+}
+html[data-dbl][data-dbl-actions='words'] [data-dbl-act]:hover::after {
+  color: var(--dbl-ink, currentColor);
+}
+html[data-dbl][data-dbl-actions='words'] [data-dbl-act][data-dbl-on]::after {
+  color: var(--dbl-accent, #e0452a);
+}
+html[data-dbl][data-dbl-actions='words'] [data-dbl-count] {
+  font: 400 13px/20px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif !important;
+  font-variant-numeric: tabular-nums;
+  color: var(--dbl-ink-3, currentColor) !important;
+  margin-right: 10px !important;
+  padding: 2px 0 !important;
+  transition: color 0.12s ease;
+}
+html[data-dbl][data-dbl-actions='words'] [data-dbl-count]:hover {
+  color: var(--dbl-ink, currentColor) !important;
+}
+
+/* The rail: words from the top of the column down, the page you're on in ink,
+ * an unread count in the accent after its word. */
+/* One rail on every page: 168px, and the page moved over by the 96px it
+ * adds to Instagram's 72. */
+html[data-dbl][data-dbl-nav='words']:not([data-dbl-cramped]) [data-dbl-kind~='navtip'] {
+  display: none !important;
+}
+html[data-dbl][data-dbl-nav='words']:not([data-dbl-cramped]) [data-dbl-navcol] {
+  min-width: 168px !important;
+}
+html[data-dbl][data-dbl-nav='words']:not([data-dbl-cramped]) [data-dbl-railbox] {
+  width: 168px !important;
+  max-width: none !important;
+}
+html[data-dbl][data-dbl-nav='words']:not([data-dbl-cramped]) [data-dbl-rail] [data-dbl-railbox] {
+  width: auto !important;
+}
+html[data-dbl][data-dbl-nav='words']:not([data-dbl-cramped]) [data-dbl-shell] {
+  margin-inline-start: 96px !important;
+  max-width: calc(100% - 96px) !important;
+  min-width: 0 !important;
+}
+html[data-dbl][data-dbl-nav='words']:not([data-dbl-cramped]) [data-dbl-rail] {
+  align-content: start !important;
+  justify-content: flex-start !important;
+  padding-top: 12px !important;
+}
+html[data-dbl][data-dbl-nav='words']:not([data-dbl-cramped]) [data-dbl-nav-item] {
+  display: flex !important;
+  align-items: baseline;
+  width: auto !important;
+  height: auto !important;
+  border-radius: 6px;
+}
+html[data-dbl][data-dbl-nav='words']:not([data-dbl-cramped]) [data-dbl-nav-item]::after {
+  content: attr(data-dbl-word);
+  order: 1;
+  font: 400 15px/20px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  letter-spacing: -0.005em;
+  color: var(--dbl-ink-2, currentColor);
+  padding: 6px 4px 6px 12px;
+  white-space: nowrap;
+  transition: color 0.12s ease;
+}
+html[data-dbl][data-dbl-nav='words']:not([data-dbl-cramped]) [data-dbl-nav-item][data-dbl-badge]::before {
+  content: attr(data-dbl-badge);
+  order: 2;
+  font: 500 12px/20px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: var(--dbl-accent, #e0452a);
+  padding-right: 12px;
+}
+html[data-dbl][data-dbl-nav='words']:not([data-dbl-cramped]) [data-dbl-nav-item]:hover::after,
+html[data-dbl][data-dbl-nav='words']:not([data-dbl-cramped]) [data-dbl-nav-item][data-dbl-current]::after {
+  color: var(--dbl-ink, currentColor);
+}
+html[data-dbl][data-dbl-nav='words']:not([data-dbl-cramped]) [data-dbl-nav-item][data-dbl-current]::after {
+  font-weight: 500;
+}
+
+/* Blue written straight onto an icon (verified checks): the text color, like
+ * the name beside it. White checks over photos keep their white. */
+html[data-dbl][data-dbl-tokens]:is([data-dbl-theme='paper'], [data-dbl-theme='ink']) svg:is([fill='rgb(0, 149, 246)'], [fill='rgb(74, 93, 249)'], [fill='#0095f6' i], [fill='#4a5df9' i]) {
+  fill: var(--dbl-ink) !important;
+}
+
+/* Story rings and avatar rings in gray: the ring still says "new", without
+ * the gradient. Instagram's own colors come back with its theme. */
+html[data-dbl][data-dbl-tokens]:is([data-dbl-theme='paper'], [data-dbl-theme='ink']) main canvas {
+  filter: grayscale(1);
+}
+
+/* ── 5. Photos in gray ──────────────────────────────────────────────────────
+ * Instagram lays a transparent layer over each photo, so :hover is read off
+ * the post (or the grid tile), not the image. */
+
+html[data-dbl][data-dbl-photos='gray'] main article:not(:hover) :is(img, video),
+html[data-dbl][data-dbl-photos='gray'] main a:is([href*='/p/'], [href*='/reel/']):not(:hover) img {
+  filter: grayscale(1);
+}
+html[data-dbl][data-dbl-photos='gray'] main :is(article, a) :is(img, video) {
+  transition: filter 0.25s ease;
+}
+
+/* ── 6. Menus ───────────────────────────────────────────────────────────────
+ * Every popover menu ("more", a post's "…"): a solid panel with a hairline
+ * edge, and rows of words, no icons, set like the rail. */
+
+html[data-dbl] [data-dbl-menu] [data-dbl-panel] {
+  background: var(--dbl-surface, rgb(var(--ig-elevated-background))) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border-radius: 12px !important;
+  box-shadow: 0 0 0 1px var(--dbl-line-2, transparent), 0 16px 40px rgba(0, 0, 0, 0.22) !important;
+  padding-block: 6px !important;
+}
+/* One surface: Instagram's inner boxes and group bands inside the panel go. */
+html[data-dbl] [data-dbl-menu] [data-dbl-panel] div {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+html[data-dbl] [data-dbl-menu] [data-dbl-panel] [data-dbl-mi]:hover {
+  background: var(--dbl-hover, rgba(127, 127, 127, 0.08)) !important;
+}
+html[data-dbl] [data-dbl-menu] [data-dbl-ico] {
+  display: none !important;
+}
+html[data-dbl] [data-dbl-mi] {
+  min-height: 0 !important;
+  height: auto !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border-radius: 0 !important;
+}
+html[data-dbl] [data-dbl-mi] * {
+  min-height: 0 !important;
+  margin-block: 0 !important;
+  padding-block: 0 !important;
+}
+html[data-dbl] [data-dbl-mi] > * {
+  padding: 8px 16px !important;
+}
+html[data-dbl] [data-dbl-mi],
+html[data-dbl] [data-dbl-mi] * {
+  font-size: 14px !important;
+  line-height: 20px !important;
+  font-weight: 400 !important;
+  text-transform: lowercase;
+  letter-spacing: 0 !important;
+}
+html[data-dbl] [data-dbl-mi]:hover {
+  background: var(--dbl-hover, rgba(127, 127, 127, 0.08)) !important;
+}
+
+/* ── 7. Settings ────────────────────────────────────────────────────────────
+ * The list on the left: words, no icons, the page you're on in ink; section
+ * titles small and gray, like the popup's. */
+
+html[data-dbl] [data-dbl-setnav] [data-dbl-ico] {
+  display: none !important;
+}
+html[data-dbl] [data-dbl-setlink] {
+  min-height: 0 !important;
+  border-radius: 8px !important;
+}
+html[data-dbl] [data-dbl-setlink] * {
+  min-height: 0 !important;
+  padding-block: 0 !important;
+  margin-block: 0 !important;
+}
+html[data-dbl] [data-dbl-setlink] > * {
+  padding: 7px 12px !important;
+}
+html[data-dbl] [data-dbl-setlink],
+html[data-dbl] [data-dbl-setlink] * {
+  font-size: 14px !important;
+  line-height: 20px !important;
+  font-weight: 400 !important;
+  text-transform: lowercase;
+  color: var(--dbl-ink-2, inherit) !important;
+}
+html[data-dbl] [data-dbl-setlink]:hover,
+html[data-dbl] [data-dbl-setlink]:hover *,
+html[data-dbl] [data-dbl-setlink][data-dbl-current],
+html[data-dbl] [data-dbl-setlink][data-dbl-current] * {
+  color: var(--dbl-ink, inherit) !important;
+}
+html[data-dbl] [data-dbl-setlink][data-dbl-current] {
+  background: var(--dbl-surface-2, transparent) !important;
+}
+/* The Accounts Centre card's description line stays smaller and grayer. */
+html[data-dbl] [data-dbl-setlink] [data-dbl-setlink-desc] {
+  font-size: 12px !important;
+}
+html[data-dbl] [data-dbl-sethead] {
+  font-size: 11px !important;
+  line-height: 16px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0.06em !important;
+  text-transform: uppercase;
+  color: var(--dbl-ink-3, inherit) !important;
+}
+
+/* ── 8. Inline colors ───────────────────────────────────────────────────────
+ * Your activity writes its colors inline on each element. These rules only
+ * apply there: an attribute-substring test on every styled element would
+ * cost the feed time as it scrolls.
+ * Instagram's blue is caught there too: as text it's ink, as a fill it's the
+ * button gray, as an edge it's a hairline. */
+
+html[data-dbl][data-dbl-route='activity'][data-dbl-tokens]:is([data-dbl-theme='paper'], [data-dbl-theme='ink']) :is([style*='color: rgb(74, 93, 249)'], [style*='color: rgb(0, 149, 246)'], [style*='color:#0095f6' i], [style*='color: #0095f6' i]):not([style*='background-color: rgb(74, 93, 249)']):not([style*='background-color: rgb(0, 149, 246)']) {
+  color: var(--dbl-ink) !important;
+}
+html[data-dbl][data-dbl-route='activity'][data-dbl-tokens]:is([data-dbl-theme='paper'], [data-dbl-theme='ink']) :is([style*='background-color: rgb(74, 93, 249)'], [style*='background-color: rgb(0, 149, 246)']) {
+  background-color: var(--dbl-button) !important;
+}
+html[data-dbl][data-dbl-route='activity'][data-dbl-tokens]:is([data-dbl-theme='paper'], [data-dbl-theme='ink']) :is([style*='border: 1px solid rgb(38, 38, 38)'], [style*='border: 1px solid rgb(219, 219, 219)']) {
+  border-color: var(--dbl-line-2) !important;
+}
