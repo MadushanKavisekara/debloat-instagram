@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="420" height="96" viewBox="0 0 420 96">
+  <title>debloat: a quiet theme for Instagram</title>
+  <rect x="0" y="12" width="72" height="72" rx="16" fill="#ecebe8"/>
+  <rect x="20" y="44.75" width="32" height="6.5" rx="3.25" fill="#151514"/>
+  <text x="92" y="56" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="44" font-weight="600" letter-spacing="-1" fill="#ecebe8">debloat</text>
+  <text x="94" y="80" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="15" letter-spacing="0.2" fill="#74746f">a quiet theme for instagram</text>
+</svg>

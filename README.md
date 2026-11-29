@@ -1,10 +1,28 @@
-# debloat: a quiet theme for Instagram
+<p>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="brand/logo-dark.svg">
+    <img src="brand/logo-light.svg" alt="debloat: a quiet theme for Instagram" width="340">
+  </picture>
+</p>
 
 debloat is a Chrome extension that restyles instagram.com in place: one column, a rail of words in place of icons, menus and settings as plain lists, and one warm palette in dark or light. It also leaves out what you scroll past to reach the people you follow, like reels, the explore grid and suggested posts. Each of those is a setting.
 
 It runs only on instagram.com and asks for one permission, `storage`, to remember your settings. It makes one kind of request of its own, and only to Instagram: the next part of your home feed, asked for a little early, exactly as Instagram itself asks for it (see [Reading ahead](#how-it-works)). Nothing leaves your browser for anywhere else, and it collects no data.
 
 Inspired by [X–Minimal](https://github.com/os6/x-minimal) for x.com. No code is shared with it. Not affiliated with Meta; Instagram is a trademark of Meta Platforms, Inc.
+
+![debloat on Instagram's home feed, in ink: a rail of words on the left and one quiet column of posts](docs/readme/1-hero.jpg)
+
+| | |
+|---|---|
+| ![Instagram's home feed as it comes: icons, stories, suggestions and a chat bubble](docs/readme/2-instagram.jpg) | ![The same feed with debloat, in paper](docs/readme/4-paper.jpg) |
+| Instagram as it comes | debloat, in paper |
+| ![A post with its actions as words: like 292 · comment 1 · repost 7 · share 79 · save](docs/readme/3-post.jpg) | ![The "more" menu as a plain list of words](docs/readme/5-menu.jpg) |
+| Actions as words, with their counts | Every menu as a plain list |
+
+<p align="center"><img src="docs/readme/6-popup.jpg" alt="The settings popup: segmented choices for look and feed" width="340"></p>
+
+<sub>The screenshots use placeholder names and images in place of real accounts.</sub>
 
 ## Install
 

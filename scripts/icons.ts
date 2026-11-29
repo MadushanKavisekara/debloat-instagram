@@ -1,6 +1,6 @@
 // Draws the toolbar icons (public/icon/*.png) without any image library: an ink
-// rounded square holding a single hairline ring, the camera's lens with the
-// rest taken away. Run with `bun run icons`.
+// rounded square with one short bar across it, a minus, for what debloat takes
+// away (the same mark as brand/mark.svg). Run with `bun run icons`.
 import { deflateSync } from 'node:zlib';
 import { mkdirSync, writeFileSync } from 'node:fs';
 
@@ -45,12 +45,16 @@ function draw(size: number) {
   const SS = 4; // supersampling per axis
   const px = new Uint8Array(size * size * 4);
   const r = size * 0.22; // corner radius
-  const ring = size * 0.27; // lens radius
-  const stroke = Math.max(1.2, size * 0.075);
+  // The mark: one short bar across the square, a minus (see brand/mark.svg).
+  const barW = size * 0.4375;
+  const barH = Math.max(1.5, size * 0.086);
+  const bx0 = (size - barW) / 2;
+  const by0 = (size - barH) / 2;
+  const br = barH / 2;
   for (let y = 0; y < size; y++)
     for (let x = 0; x < size; x++) {
       let inside = 0;
-      let onRing = 0;
+      let onBar = 0;
       for (let sy = 0; sy < SS; sy++)
         for (let sx = 0; sx < SS; sx++) {
           const fx = x + (sx + 0.5) / SS;
@@ -59,11 +63,13 @@ function draw(size: number) {
           const dy = Math.max(r - fy, 0, fy - (size - r));
           if (dx * dx + dy * dy > r * r) continue;
           inside++;
-          const d = Math.hypot(fx - size / 2, fy - size / 2);
-          if (Math.abs(d - ring) <= stroke / 2) onRing++;
+          // A rounded bar: a rectangle with half-circle ends.
+          const cx = Math.min(Math.max(fx, bx0 + br), bx0 + barW - br);
+          const cy = by0 + br;
+          if ((fx - cx) ** 2 + (fy - cy) ** 2 <= br * br) onBar++;
         }
       const a = inside / (SS * SS);
-      const t = inside ? onRing / inside : 0;
+      const t = inside ? onBar / inside : 0;
       const i = (y * size + x) * 4;
       for (let c = 0; c < 3; c++) px[i + c] = Math.round(INK[c] * (1 - t) + PAPER[c] * t);
       px[i + 3] = Math.round(a * 255);
