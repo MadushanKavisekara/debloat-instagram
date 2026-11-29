@@ -1,19 +1,24 @@
 import { defineConfig } from 'wxt';
-import { writeFileSync } from 'node:fs';
+import { rmSync, writeFileSync } from 'node:fs';
 
-// Every build gets a stamp, baked into the code and written beside it as
-// build.txt. An unpacked (developer) install compares the two and reloads
-// itself when a newer build lands on disk (see background.ts), so testing a
-// change doesn't need a trip to chrome://extensions.
-const BUILD = Date.now().toString(36);
-writeFileSync(new URL('./public/build.txt', import.meta.url), BUILD);
+// Local builds (`bun run build:local`, DEBLOAT_DEV=1) get a stamp, baked into
+// the code and written beside it as build.txt. Such an unpacked install
+// compares the two and reloads itself when a newer build lands on disk (see
+// background.ts), so testing a change doesn't need a trip to
+// chrome://extensions. Store builds (`bun run build`, `bun run zip`) leave all
+// of that out: no stamp, no build.txt, no code.
+const DEV = process.env.DEBLOAT_DEV === '1';
+const BUILD = DEV ? Date.now().toString(36) : '';
+const stamp = new URL('./public/build.txt', import.meta.url);
+if (DEV) writeFileSync(stamp, BUILD);
+else rmSync(stamp, { force: true });
 
 // debloat: a quiet theme for instagram.com. Content scripts on Instagram's own
 // site, one permission (storage), and no requests to anyone but Instagram (the
 // home feed's next batches, read ahead as Instagram itself would ask for them).
 export default defineConfig({
   manifestVersion: 3,
-  vite: () => ({ define: { __BUILD__: JSON.stringify(BUILD) } }),
+  vite: () => ({ define: { __BUILD__: JSON.stringify(BUILD), __DEV_RELOAD__: JSON.stringify(DEV) } }),
   manifest: () => ({
     name: 'debloat: a quiet theme for instagram',
     short_name: 'debloat',

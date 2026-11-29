@@ -258,21 +258,23 @@ export default defineContentScript({
     setInterval(routeChanged, 400);
     addEventListener('popstate', routeChanged);
 
-    // ── New builds (unpacked installs only) ──────────────────────────────────
+    // ── New builds (local builds only, see wxt.config.ts) ────────────────────
     // Every few seconds, ask the background whether a newer build is on disk;
     // if it reloaded onto one, reload this page to run it. A store install
     // answers "not a developer install" and the asking stops.
-    const fresh = window.setInterval(checkFresh, 2500);
-    async function checkFresh() {
-      try {
-        const r = (await browser.runtime.sendMessage({ type: 'dbl:fresh' })) as { dev?: boolean; reload?: boolean } | undefined;
-        if (!r?.dev) clearInterval(fresh);
-        else if (r.reload) {
-          clearInterval(fresh);
-          setTimeout(() => location.reload(), 700);
+    if (__DEV_RELOAD__) {
+      const fresh = window.setInterval(checkFresh, 2500);
+      async function checkFresh() {
+        try {
+          const r = (await browser.runtime.sendMessage({ type: 'dbl:fresh' })) as { dev?: boolean; reload?: boolean } | undefined;
+          if (!r?.dev) clearInterval(fresh);
+          else if (r.reload) {
+            clearInterval(fresh);
+            setTimeout(() => location.reload(), 700);
+          }
+        } catch {
+          clearInterval(fresh); // this copy of the script belongs to a build that's gone
         }
-      } catch {
-        clearInterval(fresh); // this copy of the script belongs to a build that's gone
       }
     }
 

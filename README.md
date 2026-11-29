@@ -106,12 +106,13 @@ Files:
 
 ## Develop
 
-An unpacked install reloads itself when a new build lands on disk: each build writes a stamp to `build.txt`, and the background compares it with its own every few seconds while an Instagram tab is open, then reloads the extension and the tab. Store installs skip this after one check.
+A local build (`bun run build:local`) reloads itself when a new build lands on disk: each build writes a stamp to `build.txt`, and the background compares it with its own every few seconds while an Instagram tab is open, then reloads the extension and the tab. Store builds (`bun run build`, `bun run zip`) leave this out entirely.
 
 ```sh
+bun run build:local      # a local build, which reloads itself (see above)
 bun run dev              # WXT dev mode, reloads the extension as you edit
 bun run check            # types
-bun run zip              # a package for the Chrome Web Store
+bun run zip              # the Chrome Web Store package (store/listing.md has the listing)
 ```
 
 ## Contributing
