@@ -8,15 +8,16 @@ import { writeFileSync } from 'node:fs';
 const BUILD = Date.now().toString(36);
 writeFileSync(new URL('./public/build.txt', import.meta.url), BUILD);
 
-// debloat: instagram.com with the feed machinery taken out. Content scripts on
-// Instagram's own site, one permission (storage), and no requests to anyone.
+// debloat: a quiet theme for instagram.com. Content scripts on Instagram's own
+// site, one permission (storage), and no requests to anyone but Instagram (the
+// home feed's next batches, read ahead as Instagram itself would ask for them).
 export default defineConfig({
   manifestVersion: 3,
   vite: () => ({ define: { __BUILD__: JSON.stringify(BUILD) } }),
   manifest: () => ({
-    name: 'debloat: a quiet instagram',
+    name: 'debloat: a quiet theme for instagram',
     short_name: 'debloat',
-    description: 'instagram.com without reels, explore, ads or suggested posts, in one quiet column. it collects no data.',
+    description: 'restyles instagram as one quiet column in dark or light, with words in place of icons and less to scroll past. it collects no data.',
     permissions: ['storage'],
     action: { default_title: 'debloat settings' },
     commands: {

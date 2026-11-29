@@ -20,7 +20,7 @@ export type Settings = {
   // ── feed ──
   /** Posts from accounts you don't follow, and "suggested for you" blocks. */
   suggested: 'hide' | 'show';
-  /** Sponsored posts. */
+  /** Posts someone paid to show you: hidden, or shown as Instagram shows them. */
   ads: 'hide' | 'show';
   /** The stories tray at the top of home. */
   stories: 'show' | 'hide';
@@ -94,10 +94,19 @@ export type Choice = keyof typeof CHOICES;
 /** How the popup lists them: a group name, then [setting, label, hint]. */
 export const GROUPS: [string, [Choice, string, string][]][] = [
   [
+    'look',
+    [
+      ['theme', 'theme', ''],
+      ['actions', 'post actions', 'like · comment · share · save'],
+      ['nav', 'navigation', ''],
+      ['photos', 'photos', 'gray until you point at one'],
+    ],
+  ],
+  [
     'feed',
     [
       ['suggested', 'suggested posts', 'from accounts you don’t follow'],
-      ['ads', 'sponsored posts', ''],
+      ['ads', 'sponsored posts', 'posts someone paid to show you'],
       ['caughtUp', 'after “caught up”', 'end the feed there, or keep going'],
       ['stories', 'stories tray', ''],
       ['feedReels', 'reels in the feed', 'reels from people you follow'],
@@ -113,15 +122,6 @@ export const GROUPS: [string, [Choice, string, string][]][] = [
       ['explore', 'explore grid', 'the grid under search; search still works'],
       ['meta', 'threads & meta ai', ''],
       ['notes', 'notes in messages', 'the row above your inbox'],
-    ],
-  ],
-  [
-    'look',
-    [
-      ['theme', 'theme', ''],
-      ['actions', 'post actions', 'like · comment · share · save'],
-      ['nav', 'navigation', ''],
-      ['photos', 'photos', 'gray until you point at one'],
     ],
   ],
 ];

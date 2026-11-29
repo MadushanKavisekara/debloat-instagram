@@ -1,6 +1,6 @@
 {
   "name": "debloat-instagram",
-  "description": "A quiet, debloated instagram.com in Chrome: no reels, no explore, no ads, no suggested posts, and words instead of icons.",
+  "description": "A quiet theme for instagram.com in Chrome: one column, a rail of words, a calm palette, and less to scroll past.",
   "private": true,
   "version": "0.1.0",
   "license": "MIT",
